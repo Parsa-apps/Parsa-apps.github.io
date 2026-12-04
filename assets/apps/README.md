@@ -1,11 +1,11 @@
 # دارایی‌های محصولات (سایت پارسا اپس)
 
-این پوشه تصاویر **واقعی دو محصول** را نگه می‌دارد تا سایت با خود اپلیکیشن‌ها هم‌خوان بماند.
+این پوشه تصاویر **واقعی دو محصول** (به‌علاوه تصویر معرفی نیچ مارکت) را نگه می‌دارد تا سایت با خود اپلیکیشن‌ها هم‌خوان بماند.
 
 | پوشه | محصول | نسخهٔ مرجع | منبع تصاویر |
 |---|---|---|---|
-| `jazire/` | جزیره فندقی | `7.5.7+30` | مخزن [`Parsa-apps/Jazire-Fandoqi`](https://github.com/Parsa-apps/Jazire-Fandoqi) → `store/bazaar/upload/` و `assets/icon/` |
-| `kartoniya/` | کارتونیا | `1.3.0+5` | مخزن [`Parsa-apps/Kartoniya`](https://github.com/Parsa-apps/Kartoniya) → `docs/screenshots/` و `asset/images/fandaq/` |
+| `jazire/` | جزیره فندقی | `8.2.0` | مخزن خصوصی `Jazire-Fandoqi` (مسیر `store/bazaar/upload/` و `assets/icon/`) — چون مخزن عمومی نیست، در سایت پیوند داده نمی‌شود |
+| `nichmarket/` | نیچ مارکت | `1.0.0` | مخزن [`Parsa-apps/NichMarket`](https://github.com/Parsa-apps/NichMarket) — تصویر معرفی، نه اسکرین‌شات |
 
 ## ساختار هر پوشه
 

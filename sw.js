@@ -1,6 +1,6 @@
-/* service worker v18 - AURUM 2.0 theme layer + transparent brand */
+/* service worker v19 - AURUM 2.0 theme layer + transparent brand */
 
-const CACHE_NAME = "parsa-apps-v18";
+const CACHE_NAME = "parsa-apps-v19";
 
 /* ===== official 2026 brand logo map (release: brand-2026, transparent) ===== */
 const BRAND_LOGO_PNG =
@@ -49,7 +49,7 @@ function aurumify(response) {
 
 const MAX_CACHE_BYTES = 30 * 1024 * 1024;
 const MAX_ENTRY_BYTES = 2 * 1024 * 1024;
-const META_KEY = "__parsa-meta-v18__";
+const META_KEY = "__parsa-meta-v19__";
 
 async function getMeta(cache) {
   try {
