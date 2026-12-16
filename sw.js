@@ -1,5 +1,5 @@
 /* Same-origin, network-first service worker; never rewrites page content or assets. */
-const CACHE = 'parsa-obsidian-v2';
+const CACHE = 'parsa-obsidian-v3';
 const CORE = ['/', '/index.html', '/assets/css/obsidian.css', '/assets/css/atelier.css', '/assets/js/obsidian.js', '/assets/fonts/Vazirmatn-Variable.woff2', '/assets/brand/parsa-mark-orbit.webp'];
 self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)).then(() => self.skipWaiting())));
 self.addEventListener('activate', event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE && (key.startsWith('parsa-apps-') || key.startsWith('parsa-obsidian-'))).map(key => caches.delete(key)))).then(() => self.clients.claim())));
