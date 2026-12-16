@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="سالن عروس (Salon Arous) — سامانه رزرو و مدیریت چندنقشی سالن زیبایی">
+  <defs>
+    <linearGradient id="saBg" x1="0" y1="0" x2="800" y2="600" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#08090D"/>
+      <stop offset="52%" stop-color="#1B1020"/>
+      <stop offset="100%" stop-color="#111522"/>
+    </linearGradient>
+    <radialGradient id="saAura" cx="50%" cy="42%" r="54%">
+      <stop offset="0%" stop-color="#F5D991" stop-opacity="0.28"/>
+      <stop offset="55%" stop-color="#9E2A52" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#08090D" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="saGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFF4D2"/>
+      <stop offset="50%" stop-color="#D6AD55"/>
+      <stop offset="100%" stop-color="#9A7226"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#saBg)"/>
+  <rect width="800" height="600" fill="url(#saAura)"/>
+
+  <!-- حلقه‌های هندسی طلایی -->
+  <circle cx="400" cy="258" r="168" fill="none" stroke="url(#saGold)" stroke-opacity="0.28" stroke-width="1.5"/>
+  <circle cx="400" cy="258" r="126" fill="none" stroke="#F5D991" stroke-opacity="0.18" stroke-width="1" stroke-dasharray="5 7"/>
+
+  <!-- قاب الماسی مرکزی با سه نقش (مشتری، هنرمند، مدیر) -->
+  <polygon points="400,118 522,258 400,398 278,258" fill="#13121E" fill-opacity="0.88" stroke="url(#saGold)" stroke-width="2.4"/>
+  <polygon points="400,144 498,258 400,372 302,258" fill="none" stroke="#F5D991" stroke-opacity="0.32" stroke-width="1.2"/>
+
+  <!-- تاج ظریف و ستاره در مرکز -->
+  <path d="M352 278 L362 228 L384 252 L400 214 L416 252 L438 228 L448 278 Z" fill="url(#saGold)"/>
+  <rect x="350" y="283" width="100" height="10" rx="5" fill="url(#saGold)"/>
+  <circle cx="400" cy="204" r="6" fill="#FFF4D2"/>
+  <circle cx="360" cy="220" r="4.5" fill="#F5D991"/>
+  <circle cx="440" cy="220" r="4.5" fill="#F5D991"/>
+
+  <!-- سه گوی نماد سه نقش در یک کدبیس -->
+  <circle cx="310" cy="258" r="9" fill="#D6AD55"/>
+  <circle cx="400" cy="148" r="9" fill="#F5D991"/>
+  <circle cx="490" cy="258" r="9" fill="#D6AD55"/>
+
+  <text x="400" y="468" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="34" font-weight="800" letter-spacing="7" fill="#F4F2ED">SALON AROUS</text>
+  <text x="400" y="504" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="14" font-weight="600" letter-spacing="3" fill="#D6AD55">WHITE-LABEL · DIGITAL PLATFORM</text>
+  <rect x="280" y="526" width="240" height="2" rx="1" fill="url(#saGold)" opacity="0.65"/>
+</svg>
