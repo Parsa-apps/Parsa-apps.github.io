@@ -119,3 +119,18 @@
  .royal-signature{bottom:22px}
 }
 @media(max-width:800px) and (prefers-reduced-motion:no-preference){.royal-emblem{animation-name:royal-emblem-mobile-arrive}}
+
+/* Official Telegram membership CTA — homepage only */
+.telegram-invite{margin-block:12px 42px}
+.telegram-invite-card{display:grid;grid-template-columns:84px minmax(0,1fr) auto;align-items:center;gap:24px;padding:26px 30px;border:1px solid rgba(233,189,115,.38);border-radius:24px;background:radial-gradient(ellipse at 92% 10%,rgba(30,136,188,.18),transparent 58%),linear-gradient(115deg,#16263b,#0d1d2e 72%);box-shadow:0 12px 35px rgba(0,0,0,.2)}
+.telegram-invite-mark{display:grid;place-items:center;width:84px;height:84px;border-radius:22px;border:1px solid rgba(233,189,115,.35);background:#0b1524;overflow:hidden}
+.telegram-invite-mark img{width:74px;height:74px;object-fit:contain}
+.telegram-invite-copy{min-width:0}
+.telegram-invite-copy h2{color:var(--gold-light);font-size:clamp(20px,2.5vw,32px);font-weight:850;line-height:1.55}
+.telegram-invite-copy p{margin-top:5px;font-size:15px;line-height:1.8}
+.telegram-invite-handle{display:inline-block;margin-top:8px;color:#90d9ff;font-size:13px;font-weight:650}
+.telegram-invite-button{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:60px;padding:14px 24px;border-radius:14px;background:linear-gradient(135deg,#0873a5,#075d83);border:1px solid rgba(143,216,255,.55);box-shadow:0 7px 22px rgba(7,115,165,.23);color:#fff;font-size:17px;font-weight:800;line-height:1.5;text-align:center;transition:background .22s,transform .22s}
+.telegram-invite-button:hover{background:#086f9f;transform:translateY(-2px)}
+.telegram-invite-button svg{width:26px;height:26px;flex-shrink:0}
+@media(max-width:740px){.telegram-invite{margin-block:12px 26px}.telegram-invite-card{grid-template-columns:60px minmax(0,1fr);gap:14px;padding:19px;border-radius:20px}.telegram-invite-mark{width:60px;height:60px;border-radius:16px}.telegram-invite-mark img{width:53px;height:53px}.telegram-invite-copy h2{font-size:21px;line-height:1.55}.telegram-invite-copy p{font-size:13px}.telegram-invite-handle{margin-top:4px;font-size:12px}.telegram-invite-button{grid-column:1/-1;width:100%;min-height:54px;font-size:16px;padding:12px 15px}}
+@media(prefers-reduced-motion:reduce){.telegram-invite-button{transition:none}.telegram-invite-button:hover{transform:none}}
