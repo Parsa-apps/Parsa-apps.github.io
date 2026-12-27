@@ -1,40 +1,62 @@
 #!/usr/bin/env python3
-"""Regenerate the magazine from magazine_content.json and the existing site shell."""
+"""Build the static Persian family magazine; no remote dependencies."""
 from pathlib import Path
 from html import escape as e
-import json, re
-import xml.etree.ElementTree as ET
+from datetime import date
+import json, re, math, xml.etree.ElementTree as ET
 
-ROOT = Path(__file__).resolve().parents[1]
-DOMAIN = "https://parsa-apps.ir"
-ARTICLES = json.loads((ROOT / "tools/magazine_content.json").read_text(encoding="utf-8"))
-HOME = (ROOT / "index.html").read_text(encoding="utf-8")
-HEADER = re.search(r"<body>(.*?)</header>", HOME, re.S).group(1)+"</header>"
-FOOTER = re.search(r"<footer\b.*?</footer>", HOME, re.S).group(0)
-ORG = {"@type":"Organization", "name":"پارسا اپس", "url":DOMAIN+"/", "logo":DOMAIN+"/assets/brand/parsa-royal.webp"}
-TITLE = "مجله کودک و خانواده پارسا اپس"
-DESC = "بازی‌ها و فعالیت‌های ساده و کاربردی برای والدین؛ آموزش الفبای فارسی، رنگ‌ها، شکل‌ها و قصه‌خوانی همراه کودک در خانه."
-assert len({a["slug"] for a in ARTICLES}) == len(ARTICLES) > 0
-assert all(re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", a["slug"]) for a in ARTICLES)
+ROOT=Path(__file__).resolve().parents[1]
+DOMAIN="https://parsa-apps.ir"
+ARTICLES=json.loads((ROOT/"tools/magazine_content.json").read_text(encoding="utf-8"))
+ARTICLES.sort(key=lambda a:a["date"],reverse=True)
+HOME=(ROOT/"index.html").read_text(encoding="utf-8")
+HEADER=re.search(r"<body>(.*?)</header>",HOME,re.S).group(1)+"</header>"
+FOOTER=re.search(r"<footer\b.*?</footer>",HOME,re.S).group(0)
+ORG={"@type":"Organization","name":"پارسا اپس","url":DOMAIN+"/","logo":DOMAIN+"/assets/brand/parsa-royal.webp"}
+TITLE="مجله کودک و خانواده | پارسا اپس"
+DESC="بازی‌های ساده در خانه، آموزش الفبای فارسی، قصه‌خوانی و فعالیت‌های خلاقانه برای والدین و کودکان."
+CATEGORIES=("الفبا و زبان","بازی و یادگیری","قصه و گفت‌وگو")
+DIGITS=str.maketrans("0123456789","۰۱۲۳۴۵۶۷۸۹")
+assert ARTICLES and len({a["slug"] for a in ARTICLES})==len(ARTICLES)
+for a in ARTICLES:
+    assert re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*",a["slug"])
+    assert a["category"] in CATEGORIES
+    date.fromisoformat(a["date"])
+    assert len(a["sections"])>=3
+    for img in (a["image"],a["imageSmall"]):
+        assert img.startswith("/assets/blog/covers/") and (ROOT/img.lstrip("/")).is_file()
+
+def fa(n):
+    return str(n).translate(DIGITS)
 
 def url(a):
     return "/blog/"+a["slug"]+"/"
 
-def crumbs(a=None):
-    trail=[("خانه","/"),("مجله کودک و خانواده","/blog/")]
-    if a:
-        trail.append((a["title"],url(a)))
-    pieces=[f'<a href="{path}">{e(name)}</a>' if i<len(trail)-1 else f'<span aria-current="page">{e(name)}</span>' for i,(name,path) in enumerate(trail)]
-    markup='<nav class="mag-crumb" aria-label="مسیر صفحه">'+'<span aria-hidden="true">‹</span>'.join(pieces)+'</nav>'
-    schema={"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":i+1,"name":name,"item":DOMAIN+path} for i,(name,path) in enumerate(trail)]}
-    return markup,schema
+def minutes(a):
+    body=" ".join([a["lead"]]+[p for s in a["sections"] for p in s["body"]])
+    return max(2,math.ceil(len(body.split())/165))
 
-def shell(title,desc,path,body,schema,article=False):
+def crumb(a=None):
+    trail=[("خانه","/"),("مجله کودک و خانواده","/blog/")]
+    if a: trail.append((a["title"],url(a)))
+    items=[f'<a href="{path}">{e(name)}</a>' if i<len(trail)-1 else f'<span aria-current="page">{e(name)}</span>' for i,(name,path) in enumerate(trail)]
+    markup='<nav class="mag-crumb" aria-label="مسیر صفحه">'+'<span aria-hidden="true">‹</span>'.join(items)+'</nav>'
+    ld={"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":i+1,"name":name,"item":DOMAIN+path} for i,(name,path) in enumerate(trail)]}
+    return markup,ld
+
+def img(a, featured=False, hero=False):
+    sizes="(max-width: 800px) 94vw, 650px" if featured or hero else "(max-width: 640px) 94vw, (max-width: 980px) 45vw, 380px"
+    priority='fetchpriority="high"' if featured or hero else 'loading="lazy"'
+    return f'<img src="{e(a["image"])}" srcset="{e(a["imageSmall"])} 480w, {e(a["image"])} 960w" sizes="{sizes}" alt="{e(a["imageAlt"])}" width="{int(a["imageWidth"])}" height="{int(a["imageHeight"])}" decoding="async" {priority}>'
+
+def shell(title,desc,path,body,schema,a=None):
     canonical=DOMAIN+path
-    image=DOMAIN+("/assets/social/fandoqi.jpg" if article else "/assets/social/home.jpg")
-    typ="article" if article else "website"
+    image=DOMAIN+(a["image"] if a else "/assets/blog/covers/alphabet.webp")
+    typ="article" if a else "website"
+    dim=(a["imageWidth"],a["imageHeight"]) if a else (960,357)
     ld=json.dumps({"@context":"https://schema.org","@graph":schema},ensure_ascii=False,separators=(",",":")).replace("</","<\\/")
-    header=HEADER if article else HEADER.replace('<a href="/blog/">مجله</a>','<a href="/blog/" aria-current="page">مجله</a>')
+    header=HEADER if a else HEADER.replace('<a href="/blog/">مجله</a>','<a href="/blog/" aria-current="page">مجله</a>')
+    article_meta=f'<meta property="article:published_time" content="{a["date"]}">' if a else ""
     return f'''<!doctype html>
 <html lang="fa" dir="rtl"><head>
 <meta charset="utf-8">
@@ -43,77 +65,82 @@ def shell(title,desc,path,body,schema,article=False):
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
 <link rel="canonical" href="{canonical}">
-<meta property="og:type" content="{typ}">
-<meta property="og:site_name" content="پارسا اپس">
-<meta property="og:title" content="{e(title)}">
-<meta property="og:description" content="{e(desc)}">
-<meta property="og:locale" content="fa_IR">
-<meta property="og:url" content="{canonical}">
-<meta property="og:image" content="{image}">
-<meta property="og:image:type" content="image/jpeg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="{e(title)}">
-<meta name="twitter:description" content="{e(desc)}">
-<meta name="twitter:image" content="{image}">
+<meta property="og:type" content="{typ}"><meta property="og:site_name" content="پارسا اپس">
+<meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}">
+<meta property="og:locale" content="fa_IR"><meta property="og:url" content="{canonical}">
+<meta property="og:image" content="{image}"><meta property="og:image:type" content="image/webp">
+<meta property="og:image:width" content="{dim[0]}"><meta property="og:image:height" content="{dim[1]}">{article_meta}
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{e(title)}">
+<meta name="twitter:description" content="{e(desc)}"><meta name="twitter:image" content="{image}">
 <link rel="icon" href="/assets/brand/parsa-royal.webp" type="image/webp">
 <link rel="preload" href="/assets/fonts/Vazirmatn-Variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/catalogue.css?v=5">
-<link rel="stylesheet" href="/assets/css/magazine.css?v=1">
+<link rel="stylesheet" href="/assets/css/magazine.css?v=2">
 <script type="application/ld+json">{ld}</script>
-</head><body>{header}
-<main id="main" class="shell magazine-page">
+</head><body>{header}<main class="shell magazine-page" id="main">
 {body}
-</main>
-{FOOTER}
-<script src="/assets/js/catalogue.js?v=4" defer></script>
-</body></html>
+</main>{FOOTER}<script src="/assets/js/catalogue.js?v=4" defer></script><script src="/assets/js/magazine.js?v=1" defer></script></body></html>
 '''
 
 def card(a,featured=False):
     cls="mag-card featured" if featured else "mag-card"
-    loading="eager" if featured else "lazy"
-    return f'''<article class="{cls}"><a href="{url(a)}">
-<div class="mag-cover"><img src="{e(a["image"])}" alt="{e(a["imageAlt"])}" width="340" height="604" decoding="async" loading="{loading}"></div>
-<div class="mag-card-copy"><span class="mag-topic">{e(a["category"])}</span><h3>{e(a["title"])}</h3><p>{e(a["description"])}</p><span class="mag-read">خواندن مطلب <span aria-hidden="true">‹</span></span></div>
-</a></article>'''
+    search=" ".join([a["title"],a["description"],a["category"]]+[s["title"] for s in a["sections"]])
+    return f'''<article class="{cls}" data-topic="{e(a["category"])}" data-search="{e(search)}"><a href="{url(a)}">
+<div class="mag-cover">{img(a,featured)}</div><div class="mag-card-copy">
+<div class="mag-card-kicker"><span class="mag-topic">{e(a["category"])}</span><span>{fa(minutes(a))} دقیقه مطالعه</span></div>
+<h3>{e(a["title"])}</h3><p>{e(a["description"])}</p>
+<div class="mag-card-end"><time datetime="{a["date"]}">{e(a["displayDate"])}</time><span class="mag-read">خواندن مقاله <span aria-hidden="true">←</span></span></div>
+</div></a></article>'''
 
 def save(path,content):
     target=ROOT/path.strip("/")/"index.html"
     target.parent.mkdir(parents=True,exist_ok=True)
     target.write_text(content,encoding="utf-8")
 
-crumb,schema=crumbs()
-listing=f'''{crumb}
-<section class="mag-masthead"><h1>مجله کودک و خانواده <em>پارسا اپس</em></h1><p>با چند وسیله ساده و بدون آماده‌سازی پیچیده، لحظه‌های بازی و یادگیری را با کودکتان تجربه کنید. اینجا ایده‌های قابل اجرا در خانه برای والدین را گردآوری می‌کنیم.</p></section>
-<section class="mag-stories" aria-labelledby="stories"><h2 id="stories">مطالب مجله</h2><div class="mag-grid">{''.join(card(a,i==0) for i,a in enumerate(ARTICLES))}</div></section>'''
+trail,ld=crumb()
+chips=''.join(f'<button type="button" class="mag-filter" data-filter="{e(c)}" aria-pressed="false">{e(c)}</button>' for c in CATEGORIES)
+listing=f'''{trail}
+<section class="mag-masthead">
+<div class="mag-intro"><h1>مجله کودک و خانواده <em>پارسا اپس</em></h1><p>فعالیت‌های ساده، قصه‌های شیرین و بازی‌های آموزشی فارسی؛ ایده‌های کاربردی برای لحظه‌های مشترک شما و کودکتان.</p></div>
+<a class="mag-intro-link" href="#stories">کشف ایده‌های بازی <span aria-hidden="true">↓</span></a>
+</section>
+<section class="mag-stories" aria-labelledby="stories">
+<div class="mag-section-head"><h2 id="stories">مطالب مجله</h2><span class="mag-total" id="mag-total">{fa(len(ARTICLES))} مطلب</span></div>
+<div class="mag-controls" id="mag-controls" hidden><div class="mag-search"><label class="mag-sr" for="mag-search">جستجو در مطالب</label><input id="mag-search" type="search" placeholder="جستجو در مجله…" autocomplete="off"><button type="button" id="mag-clear" aria-label="پاک کردن جستجو" hidden>×</button></div>
+<div class="mag-filters" role="group" aria-label="موضوع مقاله"><button type="button" class="mag-filter" data-filter="all" aria-pressed="true">همه مطالب</button>{chips}</div></div>
+<p class="mag-empty" id="mag-empty" hidden>مطلبی پیدا نشد. موضوع دیگری انتخاب کنید یا عبارت کوتاه‌تری بنویسید.</p>
+<div class="mag-grid" id="mag-grid">{''.join(card(a,i==0) for i,a in enumerate(ARTICLES))}</div>
+<p class="mag-sr" aria-live="polite" id="mag-status"></p>
+</section>
+<aside class="mag-promo"><img src="/assets/apps/jazire/icon-official.webp" alt="" width="96" height="96" loading="lazy" decoding="async"><div><h2>یادگیری و بازی در جزیره فندقی</h2><p>بازی‌های آموزشی و قصه‌های کودکانه را در اپلیکیشن فارسی جزیره فندقی هم کشف کنید.</p></div><a class="button primary" href="/apps/fandoqi/">معرفی و دانلود برنامه</a></aside>'''
 collection={"@type":"CollectionPage","name":TITLE,"description":DESC,"url":DOMAIN+"/blog/","inLanguage":"fa","publisher":ORG,"mainEntity":{"@type":"ItemList","itemListElement":[{"@type":"ListItem","position":i+1,"url":DOMAIN+url(a),"name":a["title"]} for i,a in enumerate(ARTICLES)]}}
-save("/blog/",shell(TITLE,DESC,"/blog/",listing,[collection,schema]))
+save("/blog/",shell(TITLE,DESC,"/blog/",listing,[collection,ld]))
+
 for a in ARTICLES:
-    crumb,schema=crumbs(a)
+    trail,schema=crumb(a)
     toc="".join(f'<li><a href="#activity-{i+1}">{e(s["title"])}</a></li>' for i,s in enumerate(a["sections"]))
     sections=[]
     for i,s in enumerate(a["sections"]):
         paragraphs="".join(f"<p>{e(p)}</p>" for p in s["body"])
         sections.append(f'<section id="activity-{i+1}"><h2>{e(s["title"])}</h2>{paragraphs}</section>')
-    related=[x for x in ARTICLES if x["slug"]!=a["slug"]][:2]
-    body=f'''{crumb}
-<div class="mag-article-top"><div><span class="mag-topic">{e(a["category"])}</span><h1>{e(a["title"])}</h1><p class="mag-lead">{e(a["lead"])}</p><div class="mag-meta"><span>تحریریه پارسا اپس</span><time datetime="{a["date"]}">{e(a["displayDate"])}</time></div></div>
-<figure class="mag-article-cover"><img src="{e(a["image"])}" alt="{e(a["imageAlt"])}" width="340" height="604" fetchpriority="high" decoding="async"><figcaption>{e(a["imageCaption"])}</figcaption></figure></div>
-<div class="mag-read-grid"><nav class="mag-toc" aria-label="فهرست مطلب"><h2>در این مطلب</h2><ol>{toc}</ol></nav>
-<article class="mag-article">{''.join(sections)}
-<aside class="mag-article-cta"><img src="/assets/apps/jazire/icon-official.webp" alt="" width="100" height="100" loading="lazy" decoding="async"><div><h2>جزیره فندقی</h2><p>{e(a["cta"])}</p><a class="button primary" href="/apps/fandoqi/">معرفی و دانلود جزیره فندقی</a></div></aside>
-</article></div><section class="mag-related" aria-labelledby="related"><h2 id="related">مطالب دیگر مجله</h2><div class="mag-grid">{''.join(card(x) for x in related)}</div></section>'''
-    ld={"@type":"Article","headline":a["title"],"description":a["description"],"image":DOMAIN+a["image"],"datePublished":a["date"],"dateModified":a["date"],"inLanguage":"fa","author":ORG,"publisher":ORG,"mainEntityOfPage":{"@type":"WebPage","@id":DOMAIN+url(a)}}
-    save(url(a),shell(a["title"]+" | پارسا اپس",a["description"],url(a),body,[ld,schema],article=True))
+    related=sorted([x for x in ARTICLES if x["slug"]!=a["slug"]],key=lambda x:x["category"]!=a["category"])[:3]
+    credit=e(a.get("imageCaption","تصویرسازی مجله پارسا اپس"))
+    body=f'''{trail}
+<header class="mag-article-top"><div class="mag-article-intro"><span class="mag-topic">{e(a["category"])}</span><h1>{e(a["title"])}</h1><p class="mag-lead">{e(a["lead"])}</p><div class="mag-meta"><span>تحریریه پارسا اپس</span><time datetime="{a["date"]}">{e(a["displayDate"])}</time><span>{fa(minutes(a))} دقیقه مطالعه</span></div><div class="mag-actions" id="mag-actions" hidden><button type="button" id="mag-share">اشتراک‌گذاری</button><button type="button" id="mag-print">چاپ / PDF</button><span class="mag-share-status" id="mag-share-status" role="status"></span></div></div>
+<figure class="mag-article-cover">{img(a,hero=True)}<figcaption>{credit}</figcaption></figure></header>
+<div class="mag-read-grid"><nav class="mag-toc" aria-label="فهرست مطلب"><h2>در این مطلب</h2><ol>{toc}</ol></nav><article class="mag-article">
+{''.join(sections)}
+<aside class="mag-article-cta"><img src="/assets/apps/jazire/icon-official.webp" alt="" width="96" height="96" loading="lazy" decoding="async"><div><h2>بازی و یادگیری با جزیره فندقی</h2><p>{e(a["cta"])}</p><a class="button primary" href="/apps/fandoqi/">معرفی و دانلود جزیره فندقی</a></div></aside>
+</article></div><section class="mag-related" aria-labelledby="related"><h2 id="related">بیشتر بخوانید</h2><div class="mag-grid">{''.join(card(x) for x in related)}</div><a class="mag-back" href="/blog/">بازگشت به همه مطالب <span aria-hidden="true">←</span></a></section>'''
+    article={"@type":"Article","headline":a["title"],"description":a["description"],"image":DOMAIN+a["image"],"datePublished":a["date"],"dateModified":a.get("modified",a["date"]),"inLanguage":"fa","author":ORG,"publisher":ORG,"mainEntityOfPage":{"@type":"WebPage","@id":DOMAIN+url(a)}}
+    save(url(a),shell(a["title"]+" | پارسا اپس",a["description"],url(a),body,[article,schema],a))
 
-# Update only magazine entries, preserving all existing non-magazine entries.
+# Keep existing product pages and lastmod values; replace only magazine entries.
 sitemap=ROOT/"sitemap.xml"
 old=sitemap.read_text(encoding="utf-8")
 old=re.sub(r'\s*<url>\s*<loc>https://parsa-apps\.ir/blog(?:/[^<]*)?</loc>[\s\S]*?</url>','',old)
-entries=[("/blog/",max(a["date"] for a in ARTICLES))]+[(url(a),a["date"]) for a in ARTICLES]
+entries=[("/blog/",max(a.get("modified",a["date"]) for a in ARTICLES))]+[(url(a),a.get("modified",a["date"])) for a in ARTICLES]
 old=old.replace("</urlset>","".join(f'  <url><loc>{DOMAIN}{path}</loc><lastmod>{d}</lastmod></url>\n' for path,d in entries)+"</urlset>")
 ET.fromstring(old)
 sitemap.write_text(old,encoding="utf-8")
-print(f"Generated {len(ARTICLES)} articles plus magazine index.")
+print(f"Magazine: {len(ARTICLES)} articles.")
