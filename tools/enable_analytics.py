@@ -11,6 +11,8 @@ limit_req_zone $server_name zone=parsa_analytics_total:1m rate=1r/s;
 """
 LOC=r"""
     # PARSA_ANALYTICS_V1
+    location = /parsa-analytics { return 404; }
+    location ^~ /parsa-analytics/ { return 404; }
     location = /parsa-analytics/collect {
         if ($request_method != POST) { return 405; }
         if ($http_origin != "https://parsa-apps.ir") { return 403; }
