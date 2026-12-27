@@ -52,10 +52,28 @@ def parent(root,target):
         if c.opening==target.opening and c.names==target.names:return root
         p=parent(c,target)
         if p:return p
+def guard():
+    d=pathlib.Path("/etc/systemd/system")
+    service=d/"parsa-analytics-reserve.service"
+    timer=d/"parsa-analytics-reserve.timer"
+    code='import os,pathlib;s=os.statvfs("/");p=pathlib.Path("/run/parsa-analytics.paused");p.touch() if s.f_bavail*s.f_frsize<1800000000 else p.unlink(missing_ok=True)'
+    files={service:"[Unit]\nDescription=Protect disk reserve for analytics\n[Service]\nType=oneshot\nExecStart=/usr/bin/python3 -c '"+code+"'\n",timer:"[Unit]\nDescription=Check analytics disk reserve\n[Timer]\nOnBootSec=15s\nOnUnitActiveSec=2min\nAccuracySec=15s\n[Install]\nWantedBy=timers.target\n"}
+    for f,body in files.items():
+        if f.exists():
+            assert not f.is_symlink() and f.read_text()==body,"Existing guard unit differs"
+        else:
+            with f.open("x") as out:out.write(body)
+            os.chmod(f,0o644)
+    command("systemctl","daemon-reload")
+    command("systemctl","start",service.name)
+    command("systemctl","enable","--now",timer.name)
+    command("systemctl","is-active",timer.name)
+    print("DISK RESERVE GUARD ACTIVE")
 def run():
     assert os.geteuid()==0
     assert os.statvfs("/").f_bavail*os.statvfs("/").f_frsize>=1900000000
     assert http("http://127.0.0.1:13000/api/heartbeat")[0]==200
+    guard()
     path,server,s=locate()
     if MARK in s:
         verify();print("ANALYTICS PROXY ALREADY VERIFIED");return
