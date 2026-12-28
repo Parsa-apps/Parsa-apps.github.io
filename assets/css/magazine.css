@@ -89,6 +89,23 @@
 @media(prefers-reduced-motion:reduce){.mag-card,.mag-cover img,.mag-filter,.mag-intro-link{transition:none}.mag-card:hover{transform:none}.mag-card:hover .mag-cover img{transform:none}}
 @media print{body{background:white!important;color:#111!important;font:14px/1.8 Vazirmatn,Tahoma,Arial,sans-serif!important}.topbar,.footer,.mag-crumb,.mag-actions,.mag-toc,.mag-related,.mag-article-cta,.mag-article-cover,.skip{display:none!important}.magazine-page{width:100%;padding:0}.mag-article-top{display:block;background:none!important;border:0;padding:0;box-shadow:none}.mag-read-grid{display:block;margin-top:20px}.mag-article{max-width:none;padding:0}.mag-article section{border:0;break-inside:avoid}.mag-article-top h1,.mag-article section h2,.mag-article section p,.mag-lead,.mag-topic,.mag-meta{color:#111!important}}
 
+/* Printable family worksheets; readable in monochrome and on phones. */
+.mag-work-badge{display:inline-block;font-size:12px;color:#ffe0a2;border:1px solid #816d46;border-radius:20px;padding:4px 10px;margin:6px 0}
+.mag-worksheet-promo{display:flex;flex-wrap:wrap;align-items:center;gap:14px;justify-content:space-between;padding:20px;border:1px solid #816d46;background:#172b3b;border-radius:18px;margin:24px 0}
+.mag-worksheet-promo h2{color:#ffe0a2;margin:0 0 6px;font-size:21px}.mag-worksheet-promo p{font-size:15px;margin:0}
+.mag-sheet-nav{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin:20px auto;max-width:780px}
+.mag-sheet-nav .mag-back{margin-top:0}.mag-sheet-nav .mag-actions{margin-top:0}
+.mag-worksheet{background:#fff;color:#161616;border-radius:18px;max-width:780px;margin:22px auto;padding:clamp(16px,5vw,36px);line-height:1.75;box-shadow:0 12px 30px #0005}
+.mag-worksheet header{border-bottom:2px solid #444;padding-bottom:12px}.mag-worksheet header>span{font-size:13px;font-weight:bold;color:#444}
+.mag-worksheet h1{font-size:clamp(24px,4vw,36px);color:#111;margin:7px 0}.mag-worksheet header p{font-size:15px;margin:6px 0}
+.mag-worksheet ol{list-style:none;padding:0;margin:15px 0}.mag-worksheet li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;border-bottom:1px solid #ccc;padding:10px 0;break-inside:avoid}
+.mag-work-number{border:1px solid #444;color:#111;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;font-weight:700}
+.mag-worksheet li p{color:#111;font-size:17px;font-weight:600;margin:0 0 6px}.mag-work-line{display:block;border-bottom:1px dashed #777;height:26px;margin:0 0 4px}
+.mag-worksheet footer{color:#444;border-top:1px solid #aaa;padding-top:8px;font-size:12px;text-align:center}
+.mag-sheet-answers{max-width:780px;margin:20px auto;padding:18px;background:#102033;border:1px solid #48627b;border-radius:14px;color:#e8d6b1}
+.mag-sheet-answers summary{font-weight:bold;cursor:pointer}.mag-sheet-answers p{margin:12px 0 0}
+@media print{.mag-sheet-nav,.mag-sheet-answers,.mag-worksheet-promo{display:none!important}.mag-worksheet{box-shadow:none;background:white!important;color:black!important;border:0;padding:0;max-width:none;margin:0}.mag-worksheet h1{font-size:23pt}.mag-worksheet li p{font-size:13pt}.mag-worksheet header p{font-size:11pt}.mag-worksheet li{padding:7px 0}.mag-work-line{height:20px}.mag-worksheet ol{margin:10px 0}.mag-worksheet footer{display:block!important;color:black!important}.mag-worksheet header{display:block!important} @page{size:A4;margin:13mm}}
+
 /* Learning hubs: School-e Koochak-e Parsa */
 .mag-hubs{padding-top:34px}
 .mag-hubs-head{max-width:760px;margin-bottom:18px}

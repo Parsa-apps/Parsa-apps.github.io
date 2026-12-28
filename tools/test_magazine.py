@@ -11,7 +11,8 @@ DATA=json.loads((ROOT/"tools/magazine_content.json").read_text(encoding="utf-8")
 TOPICS=json.loads((ROOT/"tools/magazine_topics.json").read_text(encoding="utf-8"))
 assert len({t["slug"] for t in TOPICS})==len(TOPICS)
 assert len({a["slug"] for a in DATA})==len(DATA)
-EXPECTED={"/blog/"}|{"/blog/"+a["slug"]+"/" for a in DATA}
+SHEETS={"/blog/"+a["slug"]+"/worksheet/" for a in DATA if a.get("worksheet")}
+EXPECTED={"/blog/"}|{"/blog/"+a["slug"]+"/" for a in DATA}|SHEETS
 SITEMAP=ET.parse(ROOT/"sitemap.xml")
 ns={"s":"http://www.sitemaps.org/schemas/sitemap/0.9"}
 locs=[n.text for n in SITEMAP.findall("s:url/s:loc",ns)]
@@ -48,8 +49,16 @@ for path in sorted(EXPECTED):
             assert (ROOT/attr["src"].lstrip("/")).is_file()
             assert all((ROOT/x.strip().split()[0].lstrip("/")).is_file() for x in attr["srcset"].split(","))
     assert any(t=="a" and a.get("href")=="/apps/fandoqi/" for t,a in p.tags)
-    if path!="/blog/":
+    if path in SHEETS:
+        assert any(t=="button" and a.get("id")=="mag-print" for t,a in p.tags)
+        assert any(t=="details" and a.get("class")=="mag-sheet-answers" for t,a in p.tags)
+        assert len([1 for t,a in p.tags if "mag-work-line"==a.get("class")])>=4
+    elif path!="/blog/":
         assert any(t=="time" and a.get("datetime") for t,a in p.tags)
         assert any(t=="button" and a.get("id")=="mag-share" for t,a in p.tags)
     print("PASS",path)
+for a in DATA:
+    if a.get("worksheet"):
+        base="/blog/"+a["slug"]+"/"
+        assert base+"worksheet/" in (ROOT/base.strip("/")/"index.html").read_text()
 print("PASS sitemap,",len(EXPECTED),"magazine URLs,",len(locs),"total; unique.")

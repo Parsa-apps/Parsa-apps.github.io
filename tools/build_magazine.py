@@ -23,6 +23,11 @@ for a in ARTICLES:
     assert a["category"] in CATEGORIES
     date.fromisoformat(a["date"])
     assert len(a["sections"])>=3
+    if "worksheet" in a:
+        w=a["worksheet"]
+        assert set(w)=={"title","instruction","items","answers"}
+        assert 4<=len(w["items"])<=8
+        assert all(isinstance(item["prompt"],str) and item["prompt"].strip() and item["lines"] in (1,2) for item in w["items"])
     for img in (a["image"],a["imageSmall"]):
         assert img.startswith("/assets/blog/covers/") and (ROOT/img.lstrip("/")).is_file()
 
@@ -75,20 +80,43 @@ def shell(title,desc,path,body,schema,a=None):
 <link rel="icon" href="/assets/brand/parsa-royal.webp" type="image/webp">
 <link rel="preload" href="/assets/fonts/Vazirmatn-Variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/catalogue.css?v=5">
-<link rel="stylesheet" href="/assets/css/magazine.css?v=2">
+<link rel="stylesheet" href="/assets/css/magazine.css?v=4">
 <script type="application/ld+json">{ld}</script>
 </head><body>{header}<main class="shell magazine-page" id="main">
 {body}
 </main>{FOOTER}<script src="/assets/js/catalogue.js?v=4" defer></script><script src="/assets/js/magazine.js?v=1" defer></script></body></html>
 '''
 
+def sheet_url(a):
+    return url(a)+"worksheet/"
+
+def worksheet_link(a):
+    if not a.get("worksheet"): return ""
+    return f'<aside class="mag-worksheet-promo"><div><h2>برگه تمرین رایگان</h2><p>{e(a["worksheet"]["title"])}؛ آماده چاپ و ذخیره PDF، بدون ثبت‌نام.</p></div><a class="button primary" href="{sheet_url(a)}">مشاهده برگه تمرین</a></aside>'
+
+def worksheet_page(a):
+    w=a["worksheet"]
+    trail,schema=crumb(a)
+    questions=[]
+    for i,item in enumerate(w["items"],1):
+        lines="<span aria-hidden='true' class='mag-work-line'></span>"*item["lines"]
+        questions.append(f'<li><span class="mag-work-number">{fa(i)}</span><div><p>{e(item["prompt"])}</p>{lines}</div></li>')
+    body=f'''{trail}
+<div class="mag-sheet-nav"><a class="mag-back" href="{url(a)}">بازگشت به مقاله</a><div class="mag-actions" id="mag-actions" hidden><button type="button" id="mag-share">اشتراک‌گذاری</button><button type="button" id="mag-print">چاپ / ذخیره PDF</button><span class="mag-share-status" id="mag-share-status" role="status"></span></div></div>
+<article class="mag-worksheet"><header><span>پارسا اپس | مجله کودک و خانواده</span><h1>{e(w["title"])}</h1><p>{e(w["instruction"])}</p><p class="mag-work-name">نام (اختیاری): ........................... تاریخ: .......................</p></header>
+<ol>{''.join(questions)}</ol><footer>برگه رایگان فعالیت خانوادگی • parsa-apps.ir/blog/</footer></article>
+<details class="mag-sheet-answers"><summary>راهنمای پاسخ والدین</summary><p>{e(w["answers"])}</p></details>
+<aside class="mag-promo mag-sheet-nav"><div><h2>بازی و یادگیری در جزیره فندقی</h2><p>بازی‌های آموزشی فارسی را در صفحه معرفی برنامه ببینید.</p></div><a class="button primary" href="/apps/fandoqi/">معرفی و دانلود برنامه</a></aside>'''
+    web={"@type":"WebPage","name":w["title"],"description":w["instruction"],"inLanguage":"fa","url":DOMAIN+sheet_url(a),"isPartOf":{"@id":DOMAIN+url(a)}}
+    save(sheet_url(a),shell(w["title"]+" | پارسا اپس",w["instruction"],sheet_url(a),body,[web,schema]))
+
 def card(a,featured=False):
     cls="mag-card featured" if featured else "mag-card"
-    search=" ".join([a["title"],a["description"],a["category"]]+[s["title"] for s in a["sections"]])
+    search=" ".join([a["title"],a["description"],a["category"]]+[s["title"] for s in a["sections"]]+(["برگه تمرین رایگان چاپ PDF",a["worksheet"]["title"]] if a.get("worksheet") else []))
     return f'''<article class="{cls}" data-topic="{e(a["category"])}" data-search="{e(search)}"><a href="{url(a)}">
 <div class="mag-cover">{img(a,featured)}</div><div class="mag-card-copy">
 <div class="mag-card-kicker"><span class="mag-topic">{e(a["category"])}</span><span>{fa(minutes(a))} دقیقه مطالعه</span></div>
-<h3>{e(a["title"])}</h3><p>{e(a["description"])}</p>
+<h3>{e(a["title"])}</h3><p>{e(a["description"])}</p>{'<span class="mag-work-badge">برگه تمرین رایگان</span>' if a.get("worksheet") else ""}
 <div class="mag-card-end"><time datetime="{a["date"]}">{e(a["displayDate"])}</time><span class="mag-read">خواندن مقاله <span aria-hidden="true">←</span></span></div>
 </div></a></article>'''
 
@@ -99,11 +127,21 @@ def save(path,content):
 
 trail,ld=crumb()
 chips=''.join(f'<button type="button" class="mag-filter" data-filter="{e(c)}" aria-pressed="false">{e(c)}</button>' for c in CATEGORIES)
+worksheet_cards=''.join(f'<a class="mag-hub" href="{sheet_url(a)}"><span class="mag-hub-icon" aria-hidden="true">▤</span><span class="mag-hub-title">{e(a["worksheet"]["title"])}</span><span class="mag-hub-desc">تمرین کودک و پاسخ‌نامه والدین</span><span class="mag-hub-link">برگه تمرین ←</span></a>' for a in ARTICLES if a.get("worksheet"))
 listing=f'''{trail}
 <section class="mag-masthead">
-<div class="mag-intro"><h1>مجله کودک و خانواده <em>پارسا اپس</em></h1><p>فعالیت‌های ساده، قصه‌های شیرین و بازی‌های آموزشی فارسی؛ ایده‌های کاربردی برای لحظه‌های مشترک شما و کودکتان.</p></div>
-<a class="mag-intro-link" href="#stories">کشف ایده‌های بازی <span aria-hidden="true">↓</span></a>
+<div class="mag-intro"><h1>مجله کودک و خانواده <em>پارسا اپس</em></h1><p>فعالیت‌های ساده، قصه‌های شیرین، آموزش کلاس اول و برگه‌های تمرین رایگان؛ ایده‌های کاربردی برای لحظه‌های مشترک شما و کودکتان.</p></div>
+<a class="mag-intro-link" href="#hubs-title">ورود به مدرسه کوچک پارسا <span aria-hidden="true">↓</span></a>
 </section>
+<section class="mag-hubs" aria-labelledby="hubs-title">
+<div class="mag-hubs-head"><span class="mag-eyebrow">مدرسه کوچک پارسا</span><h2 id="hubs-title">یادگیری، تمرین و بازی در یک‌جا</h2><p>کتابخانه‌ای برای همراهی والدین با یادگیری کودک؛ از تمرین‌های پایه کلاس اول تا فعالیت‌های ساده خانوادگی.</p></div>
+<div class="mag-hub-grid">
+<a class="mag-hub" href="/blog/first-grade-home-practice/"><span class="mag-hub-icon" aria-hidden="true">ا‌ب</span><span class="mag-hub-title">فارسی و کلاس اول</span><span class="mag-hub-desc">آشنایی با نشانه‌ها، صداها، واژه‌ها و تمرین خواندن.</span><span class="mag-hub-link">شروع تمرین کلاس اول ←</span></a>
+<a class="mag-hub" href="#worksheets"><span class="mag-hub-icon" aria-hidden="true">▤</span><span class="mag-hub-title">کاربرگ‌های قابل چاپ</span><span class="mag-hub-desc">تمرین‌های A4، راهنمای والدین و پاسخ‌نامه؛ رایگان و بدون ثبت‌نام.</span><span class="mag-hub-link">مشاهده کاربرگ‌ها ←</span></a>
+<a class="mag-hub" href="/blog/colors-shapes-games/"><span class="mag-hub-icon" aria-hidden="true">△○</span><span class="mag-hub-title">بازی و یادگیری</span><span class="mag-hub-desc">رنگ‌ها، شکل‌ها، شمارش و فعالیت‌های امن در خانه.</span><span class="mag-hub-link">دیدن بازی‌ها ←</span></a>
+<a class="mag-hub" href="/blog/storytime-conversation-games/"><span class="mag-hub-icon" aria-hidden="true">✦</span><span class="mag-hub-title">قصه و بازی خانوادگی</span><span class="mag-hub-desc">قصه‌خوانی، گفت‌وگو و سرگرمی‌های مشترک والد و کودک.</span><span class="mag-hub-link">کشف ایده‌ها ←</span></a>
+</div></section>
+<section class="mag-hubs" aria-labelledby="worksheets"><div class="mag-hubs-head"><h2 id="worksheets">کاربرگ‌های رایگان و آماده چاپ</h2><p>تمرین را باز کنید و چاپ یا به صورت PDF ذخیره کنید.</p></div><div class="mag-hub-grid">{worksheet_cards}</div></section>
 <section class="mag-stories" aria-labelledby="stories">
 <div class="mag-section-head"><h2 id="stories">مطالب مجله</h2><span class="mag-total" id="mag-total">{fa(len(ARTICLES))} مطلب</span></div>
 <div class="mag-controls" id="mag-controls" hidden><div class="mag-search"><label class="mag-sr" for="mag-search">جستجو در مطالب</label><input id="mag-search" type="search" placeholder="جستجو در مجله…" autocomplete="off"><button type="button" id="mag-clear" aria-label="پاک کردن جستجو" hidden>×</button></div>
@@ -130,16 +168,18 @@ for a in ARTICLES:
 <figure class="mag-article-cover">{img(a,hero=True)}<figcaption>{credit}</figcaption></figure></header>
 <div class="mag-read-grid"><nav class="mag-toc" aria-label="فهرست مطلب"><h2>در این مطلب</h2><ol>{toc}</ol></nav><article class="mag-article">
 {''.join(sections)}
+{worksheet_link(a)}
 <aside class="mag-article-cta"><img src="/assets/apps/jazire/icon-official.webp" alt="" width="96" height="96" loading="lazy" decoding="async"><div><h2>بازی و یادگیری با جزیره فندقی</h2><p>{e(a["cta"])}</p><a class="button primary" href="/apps/fandoqi/">معرفی و دانلود جزیره فندقی</a></div></aside>
 </article></div><section class="mag-related" aria-labelledby="related"><h2 id="related">بیشتر بخوانید</h2><div class="mag-grid">{''.join(card(x) for x in related)}</div><a class="mag-back" href="/blog/">بازگشت به همه مطالب <span aria-hidden="true">←</span></a></section>'''
     article={"@type":"Article","headline":a["title"],"description":a["description"],"image":DOMAIN+a["image"],"datePublished":a["date"],"dateModified":a.get("modified",a["date"]),"inLanguage":"fa","author":ORG,"publisher":ORG,"mainEntityOfPage":{"@type":"WebPage","@id":DOMAIN+url(a)}}
     save(url(a),shell(a["title"]+" | پارسا اپس",a["description"],url(a),body,[article,schema],a))
+    if a.get("worksheet"): worksheet_page(a)
 
 # Keep existing product pages and lastmod values; replace only magazine entries.
 sitemap=ROOT/"sitemap.xml"
 old=sitemap.read_text(encoding="utf-8")
 old=re.sub(r'\s*<url>\s*<loc>https://parsa-apps\.ir/blog(?:/[^<]*)?</loc>[\s\S]*?</url>','',old)
-entries=[("/blog/",max(a.get("modified",a["date"]) for a in ARTICLES))]+[(url(a),a.get("modified",a["date"])) for a in ARTICLES]
+entries=[("/blog/",max(a.get("modified",a["date"]) for a in ARTICLES))]+[(url(a),a.get("modified",a["date"])) for a in ARTICLES]+[(sheet_url(a),a.get("modified",a["date"])) for a in ARTICLES if a.get("worksheet")]
 old=old.replace("</urlset>","".join(f'  <url><loc>{DOMAIN}{path}</loc><lastmod>{d}</lastmod></url>\n' for path,d in entries)+"</urlset>")
 ET.fromstring(old)
 sitemap.write_text(old,encoding="utf-8")
