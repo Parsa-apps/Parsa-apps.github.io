@@ -192,9 +192,26 @@ def read_json(root,path):
 
 def reserve(day):
     state=json.loads(STATE.read_text()) if STATE.exists() else {}
-    if state.get("day")!=day: state={"day":day,"attempts":0}
-    if int(state.get("attempts",0))>=2: raise Halt("DAILY_LIMIT_REACHED")
+    if state.get("day")!=day:
+        state={"day":day,"attempts":0,"published":0}
+    state.setdefault("attempts",0)
+    state.setdefault("published",0)
+    if int(state["published"])>=2:
+        raise Halt("DAILY_PUBLICATION_LIMIT_REACHED")
+    # Bound repeated technical failures without charging the publication quota.
+    if int(state["attempts"])>=6:
+        raise Halt("DAILY_TECHNICAL_ATTEMPT_LIMIT_REACHED")
     state["attempts"]+=1
+    private_write(STATE,state)
+
+def mark_published(day):
+    state=json.loads(STATE.read_text()) if STATE.exists() else {}
+    if state.get("day")!=day:
+        raise Halt("PUBLICATION_STATE_DAY_MISMATCH")
+    state.setdefault("published",0)
+    if int(state["published"])>=2:
+        raise Halt("DAILY_PUBLICATION_LIMIT_REACHED")
+    state["published"]+=1
     private_write(STATE,state)
 
 def plan(root):
@@ -263,6 +280,7 @@ def run(key,publish):
                 raise Halt("UNEXPECTED_CHANGED_FILES")
             git(work,"-c","user.name=Parsa Editorial","-c","user.email=editorial@parsa-apps.ir","commit","-m","Magazine: "+article["slug"])
             git(work,"push","origin","HEAD:main",timeout=120)
+            mark_published(today.isoformat())
             print("PUBLISHED GITHUB",article["slug"])
             try:
                 assert_clean_site()
