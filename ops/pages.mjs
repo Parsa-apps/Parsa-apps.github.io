@@ -12,8 +12,20 @@ async function probe(url,git){
  return {url,status:r.status,ok:r.ok}
  }catch{return {url}}
 }
+async function latest(name){
+ const base='https://github.com/Parsa-apps/'+name
+ const data=await probe('https://api.github.com/repos/Parsa-apps/'+name+'/commits/main',true)
+ if(data.sha)return data
+ try{
+ const r=await fetch(base+'/commits/main.atom',{signal:AbortSignal.timeout(6000)})
+ const entry=(await r.text()).split('<entry>')[1]
+ const sha=entry.match(/Commit\/([0-9a-f]{40})/)[1],time=entry.match(/<updated>([^<]+)/)[1]
+ if(r.ok&&Number.isFinite(Date.parse(time)))return {sha,time,url:base+'/commit/'+sha}
+ }catch{}
+ return {url:base+'/commits/main/'}
+}
 async function scan(){
- const all=await Promise.all([...sites.map(p=>probe('https://parsa-apps.ir/'+p)),...repos.map(p=>probe('https://api.github.com/repos/Parsa-apps/'+p+'/commits/main',true))])
+ const all=await Promise.all([...sites.map(p=>probe('https://parsa-apps.ir/'+p)),...repos.map(latest)])
  snapshot={at:Date.now(),pages:all.slice(0,5),git:all.slice(5)}
 }
 http.createServer(async(req,res)=>{
@@ -41,7 +53,7 @@ header,.row{display:flex;align-items:center;justify-content:space-between;gap:12
 <header><b dir="ltr">♛　PARSA APPS</b><button id="refresh">↻　به‌روزرسانی</button></header>
 <h1>پایش سایت و اپ‌های پارسا</h1><p id="time">در حال بررسی صفحه‌ها…</p>
 <main><article><h2>دسترسی به صفحه‌ها</h2><p>پاسخ سایت از محل میزبانی Render</p><div id="pages"></div></article>
-<article><h2>آخرین تغییرات گیت‌هاب</h2><p>زمان آخرین ثبت کد در شاخه اصلی</p><div id="git"></div></article></main><article><h2>راهنمای گزارش</h2><p>پاسخ موفق یعنی صفحه از فرانکفورت باز شده است. برای بررسی دانلود یا اجرای برنامه، روی نام آن بزن. برای دیدن آخرین تغییر کد، روی نام پروژه در بخش گیت‌هاب بزن.</p></article>
+<article><h2>آخرین تغییرات گیت‌هاب</h2><p>زمان ثبت کد یا لینک تاریخچهٔ شاخهٔ اصلی</p><div id="git"></div></article></main><article><h2>راهنمای گزارش</h2><p>پاسخ موفق یعنی صفحه از فرانکفورت باز شده است. برای بررسی دانلود یا اجرای برنامه، روی نام آن بزن. برای دیدن آخرین تغییر کد، روی نام پروژه در بخش گیت‌هاب بزن.</p></article>
 <script>
 const $=id=>document.getElementById(id),names=['خانه','مجله','جزیره فندقی','کارتونیا','نیچ مارکت'],fmt=t=>new Date(t).toLocaleString('fa-IR',{timeZone:'Asia/Tehran',dateStyle:'short',timeStyle:'short'})
 function row(root,name,value,cls,url){
@@ -57,7 +69,7 @@ async function pages(){
  const a=await r.json();$('pages').replaceChildren();$('git').replaceChildren()
  $('time').textContent='بررسی صفحات در '+fmt(a.at)+' به وقت تهران · هر ۵ دقیقه'
  a.pages.forEach((v,i)=>row('pages',names[i],v.ok?'در دسترس · '+v.status:v.status?'پاسخ '+v.status:'بی‌پاسخ',v.ok?'ok':'bad',v.url))
- a.git.forEach((v,i)=>row('git',[names[0]+' و مجله',...names.slice(2)][i],v.sha?fmt(v.time):'دریافت نشد',v.sha?'':'bad',v.sha?v.url:null))
+ a.git.forEach((v,i)=>row('git',[names[0]+' و مجله',...names.slice(2)][i],v.sha?fmt(v.time):'مشاهده در گیت‌هاب ↗','',v.url))
  }catch{$('time').textContent='بررسی صفحه‌ها انجام نشد. دوباره تلاش کن.'}finally{$('refresh').disabled=false}
 }
 function load(){pages()}
