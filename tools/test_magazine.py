@@ -49,6 +49,7 @@ for path in sorted(EXPECTED):
             assert (ROOT/attr["src"].lstrip("/")).is_file()
             assert all((ROOT/x.strip().split()[0].lstrip("/")).is_file() for x in attr["srcset"].split(","))
     assert any(t=="a" and a.get("href")=="/apps/fandoqi/" for t,a in p.tags)
+    assert not any(t=="a" and ("/apps/nichmarket/" in a.get("href","") or "instagram.com/parsa_apps" in a.get("href","")) for t,a in p.tags),path
     if path in SHEETS:
         assert any(t=="button" and a.get("id")=="mag-print" for t,a in p.tags)
         assert any(t=="details" and a.get("class")=="mag-sheet-answers" for t,a in p.tags)

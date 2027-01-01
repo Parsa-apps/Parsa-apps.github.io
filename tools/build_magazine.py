@@ -13,8 +13,8 @@ HOME=(ROOT/"index.html").read_text(encoding="utf-8")
 HEADER=re.search(r"<body>(.*?)</header>",HOME,re.S).group(1)+"</header>"
 FOOTER=re.search(r"<footer\b.*?</footer>",HOME,re.S).group(0)
 ORG={"@type":"Organization","name":"پارسا اپس","url":DOMAIN+"/","logo":DOMAIN+"/assets/brand/parsa-royal.webp"}
-TITLE="مجله کودک و خانواده | پارسا اپس"
-DESC="بازی‌های ساده در خانه، آموزش الفبای فارسی، قصه‌خوانی و فعالیت‌های خلاقانه برای والدین و کودکان."
+TITLE="مدرسه کوچک پارسا | کاربرگ رایگان کلاس اول و آموزش کودک"
+DESC="کاربرگ رایگان کلاس اول، تمرین خواندن و نوشتن فارسی، آموزش الفبا، شمارش و بازی‌های خانوادگی؛ با پاسخ‌نامه والدین و امکان چاپ یا ذخیره PDF."
 CATEGORIES=("الفبا و زبان","بازی و یادگیری","قصه و گفت‌وگو")
 DIGITS=str.maketrans("0123456789","۰۱۲۳۴۵۶۷۸۹")
 assert ARTICLES and len({a["slug"] for a in ARTICLES})==len(ARTICLES)
@@ -97,6 +97,8 @@ def worksheet_link(a):
 def worksheet_page(a):
     w=a["worksheet"]
     trail,schema=crumb(a)
+    trail=trail.replace(f'<span aria-current="page">{e(a["title"])}</span>', f'<a href="{url(a)}">{e(a["title"])}</a><span aria-hidden="true">‹</span><span aria-current="page">{e(w["title"])}</span>')
+    schema["itemListElement"].append({"@type":"ListItem","position":len(schema["itemListElement"])+1,"name":w["title"],"item":DOMAIN+sheet_url(a)})
     questions=[]
     for i,item in enumerate(w["items"],1):
         lines="<span aria-hidden='true' class='mag-work-line'></span>"*item["lines"]
@@ -106,9 +108,12 @@ def worksheet_page(a):
 <article class="mag-worksheet"><header><span>پارسا اپس | مجله کودک و خانواده</span><h1>{e(w["title"])}</h1><p>{e(w["instruction"])}</p><p class="mag-work-name">نام (اختیاری): ........................... تاریخ: .......................</p></header>
 <ol>{''.join(questions)}</ol><footer>برگه رایگان فعالیت خانوادگی • parsa-apps.ir/blog/</footer></article>
 <details class="mag-sheet-answers"><summary>راهنمای پاسخ والدین</summary><p>{e(w["answers"])}</p></details>
-<aside class="mag-promo mag-sheet-nav"><div><h2>بازی و یادگیری در جزیره فندقی</h2><p>بازی‌های آموزشی فارسی را در صفحه معرفی برنامه ببینید.</p></div><a class="button primary" href="/apps/fandoqi/">معرفی و دانلود برنامه</a></aside>'''
+<aside class="mag-promo mag-sheet-nav"><div><h2>بازی و یادگیری در جزیره فندقی</h2><p>۱۲ قصه کودکانه رایگان و آفلاین، بازی‌های فارسی و تمرین‌های یادگیری؛ کاربرگ‌های سایت بدون نصب هم قابل استفاده‌اند.</p></div><a class="button primary" href="/apps/fandoqi/">دانلود جزیره فندقی</a></aside>'''
     web={"@type":"WebPage","name":w["title"],"description":w["instruction"],"inLanguage":"fa","url":DOMAIN+sheet_url(a),"isPartOf":{"@id":DOMAIN+url(a)}}
-    save(sheet_url(a),shell(w["title"]+" | پارسا اپس",w["instruction"],sheet_url(a),body,[web,schema]))
+    sheet_title=w["title"]+" | کاربرگ رایگان قابل چاپ – پارسا اپس"
+    sheet_desc=w["instruction"]+" برگه تمرین رایگان با پاسخ والدین؛ آماده چاپ و ذخیره PDF."
+    web["description"]=sheet_desc
+    save(sheet_url(a),shell(sheet_title,sheet_desc,sheet_url(a),body,[web,schema]))
 
 def card(a,featured=False):
     cls="mag-card featured" if featured else "mag-card"
@@ -150,7 +155,7 @@ listing=f'''{trail}
 <div class="mag-grid" id="mag-grid">{''.join(card(a,i==0) for i,a in enumerate(ARTICLES))}</div>
 <p class="mag-sr" aria-live="polite" id="mag-status"></p>
 </section>
-<aside class="mag-promo"><img src="/assets/apps/jazire/icon-official.webp" alt="" width="96" height="96" loading="lazy" decoding="async"><div><h2>یادگیری و بازی در جزیره فندقی</h2><p>بازی‌های آموزشی و قصه‌های کودکانه را در اپلیکیشن فارسی جزیره فندقی هم کشف کنید.</p></div><a class="button primary" href="/apps/fandoqi/">معرفی و دانلود برنامه</a></aside>'''
+<aside class="mag-promo"><img src="/assets/apps/jazire/icon-official.webp" alt="" width="96" height="96" loading="lazy" decoding="async"><div><h2>یادگیری و بازی در جزیره فندقی</h2><p>۱۲ قصه رایگان و آفلاین و بازی‌های آموزشی فارسی را در جزیره فندقی برای اندروید کشف کنید.</p></div><a class="button primary" href="/apps/fandoqi/">دانلود جزیره فندقی</a></aside>'''
 collection={"@type":"CollectionPage","name":TITLE,"description":DESC,"url":DOMAIN+"/blog/","inLanguage":"fa","publisher":ORG,"mainEntity":{"@type":"ItemList","itemListElement":[{"@type":"ListItem","position":i+1,"url":DOMAIN+url(a),"name":a["title"]} for i,a in enumerate(ARTICLES)]}}
 save("/blog/",shell(TITLE,DESC,"/blog/",listing,[collection,ld]))
 
